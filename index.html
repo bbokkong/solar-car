@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <!-- 모바일에서 화면이 마음대로 확대되지 않도록 고정 -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>빛으로 움직이는 나만의 미래 자동차 퀴즈</title>
+    
+    <!-- 폰트 및 아이콘 -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- 테일윈드 CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <style>
+        /* ★★★ 모바일 환경 필수 방어 코드 ★★★ */
+        .hidden {
+            display: none !important;
+        }
+        * {
+            -webkit-tap-highlight-color: transparent;
+        }
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background-color: #f0fdf4;
+            background-image: radial-gradient(#bbf7d0 2px, transparent 2px);
+            background-size: 30px 30px;
+            /* 만약 외부 디자인 파일이 차단되어도 글씨는 보이도록 기본 여백 설정 */
+            margin: 0; padding: 10px;
+        }
+        /* 만약 테일윈드가 차단되었을 때를 대비한 최소한의 컨테이너 스타일 */
+        .fallback-container {
+            background: white;
+            border-radius: 20px;
+            padding: 20px;
+            margin: 0 auto;
+            max-width: 800px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        }
+
+        /* 애니메이션 및 디자인 효과 */
+        .slide-up {
+            animation: slideUp 0.5s ease-out forwards;
+        }
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .bounce-hover:hover {
+            transform: translateY(-5px);
+        }
+        .option-btn {
+            transition: all 0.2s ease;
+        }
+        .option-btn:active {
+            transform: scale(0.95);
+        }
+        .correct-anim {
+            animation: pulseGreen 0.5s;
+        }
+        .wrong-anim {
+            animation: shakeRed 0.5s;
+        }
+        @keyframes pulseGreen {
+            0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7); }
+            50% { transform: scale(1.05); box-shadow: 0 0 0 10px rgba(34, 197, 94, 0); }
+            100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
+        }
+        @keyframes shakeRed {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            50% { transform: translateX(5px); }
+            75% { transform: translateX(-5px); }
+        }
+        /* 라디오 버튼 커스텀 */
+        .custom-radio {
+            appearance: none;
+            width: 24px;
+            height: 24px;
+            border: 2px solid #cbd5e1;
+            border-radius: 50%;
+            margin-right: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+            flex-shrink: 0;
+        }
+        .custom-radio::after {
+            content: '';
+            width: 12px;
+            height: 12px;
+            background-color: transparent;
+            border-radius: 50%;
+            transition: background-color 0.2s;
+        }
+        .option-btn.selected .custom-radio {
+            border-color: #22c55e;
+        }
+        .option-btn.selected .custom-radio::after {
+            background-color: #22c55e;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4 text-gray-800">
+
+    <!-- 메인 컨테이너 -->
+    <div class="fallback-container bg-white rounded-3xl shadow-xl w-full max-w-2xl overflow-hidden border-4 border-green-100 relative">
+        
+        <!-- 시작 화면 -->
+        <div id="start-screen" class="p-8 md:p-12 text-center flex flex-col items-center justify-center slide-up">
+            <div class="text-6xl mb-4 animate-bounce">☀️🚗🌱</div>
+            <h1 class="text-3xl md:text-5xl text-green-700 font-black mb-4 leading-tight">빛으로 움직이는<br>나만의 미래 자동차</h1>
+            <p class="text-base md:text-lg mb-8 text-gray-600 font-medium">친환경 에너지와 태양광 자동차에 대해<br>얼마나 잘 알고 있는지 테스트해 볼까요?</p>
+            
+            <!-- 이름 입력 폼 -->
+            <div class="w-full max-w-sm mx-auto mb-8 bg-green-50 p-6 rounded-2xl border-2 border-green-200">
+                <label for="student-name" class="block text-green-800 text-lg font-bold mb-3">내 이름은 무엇인가요?</label>
+                <input type="text" id="student-name" placeholder="이름을 입력하세요 (예: 홍길동)" 
+                       class="w-full px-5 py-4 rounded-xl border-2 border-green-300 focus:border-green-500 focus:ring-4 focus:ring-green-100 outline-none transition-all text-center text-xl font-bold text-gray-700 placeholder-gray-400">
+                <p id="name-error" class="text-red-500 text-sm mt-3 hidden font-bold"><i class="fas fa-exclamation-circle"></i> 이름을 꼭 입력해야 시작할 수 있어요!</p>
+            </div>
+
+            <button onclick="startQuiz()" class="w-full max-w-xs text-2xl font-bold bg-green-500 hover:bg-green-600 text-white py-4 px-8 rounded-full shadow-lg transition-all bounce-hover focus:outline-none ring-4 ring-green-200 ring-offset-2">
+                퀴즈 시작하기! <i class="fas fa-play ml-2"></i>
+            </button>
+        </div>
+
+        <!-- 퀴즈 화면 -->
+        <div id="quiz-screen" class="hidden p-6 md:p-10 slide-up">
+            <!-- 상단 상태바 -->
+            <div class="flex justify-between items-center mb-6 bg-gray-50 p-4 rounded-2xl border border-gray-100">
+                <div class="text-green-600 font-bold text-lg px-4 py-2 bg-green-100 rounded-full">
+                    문제 <span id="current-question">1</span> / 10
+                </div>
+                <div class="text-blue-600 font-bold text-lg px-4 py-2 bg-blue-100 rounded-full">
+                    점수: <span id="score-display">0</span> 🏆
+                </div>
+            </div>
+
+            <!-- 문제 텍스트 -->
+            <h2 id="question-text" class="text-2xl md:text-3xl font-black text-gray-800 mb-8 leading-snug break-keep">
+                질문이 여기에 표시됩니다.
+            </h2>
+
+            <!-- 보기 버튼들 -->
+            <div id="options-container" class="space-y-4 mb-8">
+                <!-- 자바스크립트로 보기 생성됨 -->
+            </div>
+
+            <!-- 하단 버튼 영역 -->
+            <div class="flex flex-col md:flex-row justify-between items-center space-y-4 md:space-y-0">
+                <!-- 힌트 버튼 -->
+                <button onclick="toggleHint()" class="text-orange-500 hover:text-orange-600 font-bold text-lg flex items-center bg-orange-50 px-5 py-3 rounded-full transition-colors border border-orange-200 shadow-sm w-full md:w-auto justify-center">
+                    <i class="fas fa-lightbulb mr-2"></i> 힌트 보기
+                </button>
+                
+                <!-- 다음 문제 버튼 -->
+                <button id="next-btn" onclick="nextQuestion()" class="hidden w-full md:w-auto bg-blue-500 hover:bg-blue-600 text-white font-bold text-xl py-3 px-8 rounded-full shadow-md transition-all bounce-hover">
+                    다음 문제 <i class="fas fa-arrow-right ml-2"></i>
+                </button>
+            </div>
+
+            <!-- 힌트 내용 (숨김) -->
+            <div id="hint-container" class="hidden mt-6 bg-orange-100 border-l-4 border-orange-500 p-5 rounded-r-lg shadow-sm">
+                <p class="text-orange-800 font-bold text-lg"><i class="fas fa-info-circle mr-2"></i> 💡 힌트: <span id="hint-text" class="font-normal">힌트 내용</span></p>
+            </div>
+        </div>
+
+        <!-- 결과 및 전송 화면 -->
+        <div id="result-screen" class="hidden p-8 md:p-12 text-center slide-up">
+            <div class="text-7xl mb-6 animate-bounce">🎉</div>
+            <h2 class="text-4xl font-black text-green-700 mb-2">퀴즈 완료!</h2>
+            <p id="student-name-display" class="text-2xl text-gray-700 font-bold mb-6">홍길동 학생, 참 잘했어요!</p>
+            
+            <div class="bg-gray-50 rounded-3xl p-8 mb-8 border-2 border-gray-100">
+                <p class="text-xl text-gray-600 font-bold mb-2">당신의 점수는</p>
+                <p class="text-6xl font-black text-blue-600 mb-4"><span id="final-score">0</span><span class="text-3xl text-gray-500"> / 100</span></p>
+                <p id="feedback-message" class="text-xl font-bold text-gray-800">대단해요! 훌륭한 실력입니다.</p>
+            </div>
+
+            <!-- 제출 상태 표시 영역 -->
+            <div id="submit-status" class="mb-8 p-4 rounded-xl bg-blue-50 text-blue-700 font-bold flex items-center justify-center">
+                <i class="fas fa-spinner fa-spin mr-2"></i> 구글 시트로 결과를 전송하는 중이에요...
+            </div>
+
+            <div class="flex flex-col md:flex-row gap-4 justify-center">
+                <button onclick="showReview()" class="w-full md:w-auto bg-yellow-400 hover:bg-yellow-500 text-yellow-900 font-bold text-xl py-4 px-8 rounded-full shadow-lg transition-all bounce-hover">
+                    <i class="fas fa-search mr-2"></i> 정답 확인하기
+                </button>
+            </div>
+        </div>
+
+        <!-- 리뷰(오답노트) 화면 -->
+        <div id="review-screen" class="hidden p-6 md:p-10 slide-up max-h-[80vh] overflow-y-auto">
+            <div class="flex justify-between items-center mb-6 sticky top-0 bg-white pb-4 border-b-2 border-gray-100 z-10">
+                <h2 class="text-3xl font-black text-gray-800">정답 노트 📝</h2>
+                <button onclick="closeReview()" class="bg-gray-200 hover:bg-gray-300 text-gray-800 font-bold py-2 px-6 rounded-full transition-colors">
+                    닫기 <i class="fas fa-times ml-1"></i>
+                </button>
+            </div>
+            <div id="review-container" class="space-y-8">
+                <!-- 자바스크립트로 리뷰 내용 생성됨 -->
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // ★★★ 선생님 필수 수정 사항 ★★★
+        // 아래 'YOUR_WEB_APP_URL_HERE' 글자를 지우고, 선생님의 구글 앱스 스크립트 웹 앱 URL을 따옴표 안에 붙여넣으세요!
+        const scriptURL = 'https://script.google.com/macros/s/AKfycbxj0KBx7JCsr6tFKoaiG-J9XrA1hlCf1rzQDR-dezjK2AYV6HwdpypDZu6clJty-Mn3/exec';
+        // 예시: const scriptURL = 'https://script.google.com/macros/s/AKfycby.../exec';
+
+        const quizData = [
+            {
+                question: "최근 지구에서 발생하는 이상 기후 현상의 원인으로 지목되며, 우리가 친환경 에너지를 사용해야 하는 주된 이유는 무엇입니까?",
+                options: [
+                    "지구의 평균 기온이 매년 일정하게 유지되고 있기 때문에",
+                    "태풍과 홍수의 발생 횟수가 줄어들고 있기 때문에",
+                    "여름이 점점 짧아지고 추워지고 있기 때문에",
+                    "지구의 온도가 점차 상승하고 있기 때문에"
+                ],
+                correctAnswer: 3,
+                hint: "100년 전보다 지구가 점점 뜨거워지고 있어요! 북극의 얼음이 녹는 이유를 생각해보세요."
+            },
+            {
+                question: "수업에서 에너지를 '매일 받는 용돈'에 비유한 이유는 무엇입니까?",
+                options: [
+                    "자연에서 무한하게 다시 얻을 수 있는 에너지이기 때문에",
+                    "한 번 다 쓰고 나면 다시는 얻을 수 없기 때문에",
+                    "사용할 때마다 비용을 지불해야 하는 에너지이기 때문에",
+                    "오염 물질을 많이 배출하는 에너지이기 때문에"
+                ],
+                correctAnswer: 0,
+                hint: "용돈을 다 써도 다음 날 또 받을 수 있는 것처럼, 햇빛이나 바람은 매일매일 공짜로 얻을 수 있어요."
+            },
+            {
+                question: "다음 중 화석 연료(석탄, 석유)의 특징으로 적절하지 않은 것은 무엇입니까?",
+                options: [
+                    "언젠가는 고갈되어 사용할 수 없게 된다.",
+                    "지구의 온도를 높이는 원인이 된다.",
+                    "태양열이나 바람처럼 무한하게 존재한다.",
+                    "태울 때 매연과 미세먼지가 발생한다."
+                ],
+                correctAnswer: 2,
+                hint: "화석 연료는 땅속에 있는 양이 정해져 있어서 언젠가는 다 써버리게 된답니다."
+            },
+            {
+                question: "태양광 자동차가 움직이기까지의 에너지 변화 과정을 순서대로 바르게 나열한 것은 무엇입니까?",
+                options: [
+                    "빛 에너지 → 화석 에너지 → 전기 에너지",
+                    "운동(회전) 에너지 → 전기 에너지 → 빛 에너지",
+                    "전기 에너지 → 빛 에너지 → 운동(회전) 에너지",
+                    "빛 에너지 → 전기 에너지 → 운동(회전) 에너지"
+                ],
+                correctAnswer: 3,
+                hint: "제일 먼저 햇빛을 받고, 그걸로 모터를 돌릴 힘을 만든 다음, 바퀴가 굴러갑니다!"
+            },
+            {
+                question: "태양광 자동차 조립 시 전선을 연결할 때 가장 주의해야 할 사항은 무엇입니까?",
+                options: [
+                    "전극(+극과 -극)의 색깔을 잘 맞춰서 연결한다.",
+                    "전선캡을 씌우지 않고 구리선을 그대로 노출시킨다.",
+                    "서로 다른 색깔의 전선을 꼬아서 연결한다.",
+                    "전선을 연결하기 전에 바퀴부터 먼저 조립한다."
+                ],
+                correctAnswer: 0,
+                hint: "건전지를 끼울 때 +극과 -극을 잘 맞춰야 하는 것처럼 전선도 같은 색끼리 연결해야 전기가 통할 수 있어요."
+            },
+            {
+                question: "태양광 자동차의 모터에서 발생한 회전력을 바퀴까지 전달해주는 핵심 부품은 무엇입니까?",
+                options: [
+                    "기어(톱니바퀴)",
+                    "전선캡",
+                    "양면테이프",
+                    "태양 전지판"
+                ],
+                correctAnswer: 0,
+                hint: "서로 맞물려서 빙글빙글 돌아가는 톱니 모양의 부품을 떠올려보세요!"
+            },
+            {
+                question: "태양광 자동차를 가장 빨리 달리게 하기 위한 태양 전지판의 조절 방법으로 옳은 것은 무엇입니까?",
+                options: [
+                    "태양 전지판을 햇빛과 수평이 되게 눕힌다.",
+                    "구름이 많이 낀 흐린 날에 주행 실험을 한다.",
+                    "햇빛과 태양 전지판이 수직(90°)이 되도록 각도를 조절한다.",
+                    "최대한 넓은 그림자가 생기는 곳에 자동차를 둔다."
+                ],
+                correctAnswer: 2,
+                hint: "햇빛을 정면에서 가장 넓게, 직빵으로 받아야 에너지가 많이 생겨요!"
+            },
+            {
+                question: "하루 중 햇빛의 힘이 가장 강력하여 태양광 자동차가 가장 잘 움직일 수 있는 시간대는 언제입니까?",
+                options: [
+                    "태양이 지평선 아래로 내려가는 저녁",
+                    "태양이 가장 높이 뜨는 남중고도 시간",
+                    "해가 막 뜨기 시작하는 이른 아침",
+                    "달이 높이 뜨는 한밤중"
+                ],
+                correctAnswer: 1,
+                hint: "머리 꼭대기 위에서 햇빛이 가장 뜨겁게 내리쬐는 낮 12시~2시 무렵을 생각해보세요."
+            },
+            {
+                question: "태양광 자동차 제작 후 '체크리스트'에서 확인할 사항으로 적절하지 않은 것은 무엇입니까?",
+                options: [
+                    "톱니바퀴끼리 서로 잘 맞물려 있는지 확인한다.",
+                    "태양 전지판의 크기가 다른 친구의 것보다 더 큰지 확인한다.",
+                    "나만의 개성이 자동차에 잘 표현되어 있는지 확인한다.",
+                    "바퀴를 손으로 굴렸을 때 부드럽게 돌아가는지 확인한다."
+                ],
+                correctAnswer: 1,
+                hint: "우리가 나눠 가진 부품의 크기는 모두 똑같아요! 크기를 비교하는 것은 중요하지 않아요."
+            },
+            {
+                question: "친환경 에너지가 만드는 깨끗한 세상에 대한 설명으로 옳은 것은 무엇입니까?",
+                options: [
+                    "에너지를 사용할 때 오염 물질이 거의 발생하지 않는다.",
+                    "지구의 온도를 높여 온난화를 가속화시킨다.",
+                    "한 번 사용하고 나면 다시는 사용할 수 없다.",
+                    "우주 공간에서는 에너지를 만들 수 없다."
+                ],
+                correctAnswer: 0,
+                hint: "친환경 에너지는 매연이나 나쁜 가스를 만들지 않아서 지구가 아프지 않아요."
+            }
+        ];
+
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let answered = false;
+        let studentName = "";
+        let studentAnswers = []; 
+        let userChoices = []; 
+
+        const startScreen = document.getElementById('start-screen');
+        const quizScreen = document.getElementById('quiz-screen');
+        const resultScreen = document.getElementById('result-screen');
+        const reviewScreen = document.getElementById('review-screen');
+        
+        function startQuiz() {
+            const nameInput = document.getElementById('student-name');
+            const nameError = document.getElementById('name-error');
+            
+            if (nameInput.value.trim() === '') {
+                nameError.classList.remove('hidden');
+                nameInput.classList.add('border-red-500', 'bg-red-50');
+                nameInput.focus();
+                return; 
+            }
+
+            studentName = nameInput.value.trim();
+            nameError.classList.add('hidden');
+            nameInput.classList.remove('border-red-500', 'bg-red-50');
+
+            startScreen.classList.add('hidden');
+            quizScreen.classList.remove('hidden');
+            currentQuestionIndex = 0;
+            score = 0;
+            studentAnswers = [];
+            userChoices = [];
+            updateScoreDisplay();
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            answered = false;
+            document.getElementById('next-btn').classList.add('hidden');
+            document.getElementById('hint-container').classList.add('hidden');
+            
+            const currentQuestion = quizData[currentQuestionIndex];
+            document.getElementById('current-question').innerText = currentQuestionIndex + 1;
+            document.getElementById('question-text').innerText = currentQuestion.question;
+            document.getElementById('hint-text').innerText = currentQuestion.hint;
+            
+            const optionsContainer = document.getElementById('options-container');
+            optionsContainer.innerHTML = '';
+
+            const labels = ['A', 'B', 'C', 'D'];
+            
+            currentQuestion.options.forEach((option, index) => {
+                const button = document.createElement('button');
+                button.className = 'option-btn w-full text-left p-4 md:p-5 rounded-2xl border-2 border-gray-200 hover:border-green-400 hover:bg-green-50 focus:outline-none flex items-center bg-white shadow-sm';
+                button.onclick = () => selectOption(index, button);
+                
+                button.innerHTML = `
+                    <div class="custom-radio"></div>
+                    <div class="flex-1 font-bold text-gray-700 text-lg md:text-xl break-keep">
+                        <span class="mr-2 text-green-500">${labels[index]}.</span> ${option}
+                    </div>
+                `;
+                optionsContainer.appendChild(button);
+            });
+        }
+
+        function selectOption(selectedIndex, buttonElement) {
+            if (answered) return; 
+            answered = true;
+            
+            const currentQuestion = quizData[currentQuestionIndex];
+            const isCorrect = selectedIndex === currentQuestion.correctAnswer;
+            
+            studentAnswers.push(currentQuestion.options[selectedIndex]);
+            userChoices.push(selectedIndex);
+            
+            const allOptions = document.getElementById('options-container').children;
+            
+            for (let i = 0; i < allOptions.length; i++) {
+                allOptions[i].disabled = true;
+                allOptions[i].classList.remove('hover:border-green-400', 'hover:bg-green-50');
+                
+                if (i === currentQuestion.correctAnswer) {
+                    allOptions[i].classList.add('border-green-500', 'bg-green-50', 'text-green-800');
+                    const textDiv = allOptions[i].querySelector('.flex-1');
+                    textDiv.innerHTML += ' <i class="fas fa-check-circle text-green-500 ml-2"></i>';
+                }
+            }
+
+            if (isCorrect) {
+                buttonElement.classList.add('selected', 'correct-anim');
+                score += 10;
+                updateScoreDisplay();
+            } else {
+                buttonElement.classList.add('border-red-500', 'bg-red-50', 'wrong-anim');
+                buttonElement.querySelector('.custom-radio').style.borderColor = '#ef4444';
+                buttonElement.querySelector('.custom-radio').style.backgroundColor = '#fecaca';
+                const textDiv = buttonElement.querySelector('.flex-1');
+                textDiv.innerHTML += ' <i class="fas fa-times-circle text-red-500 ml-2"></i>';
+            }
+
+            document.getElementById('next-btn').classList.remove('hidden');
+        }
+
+        function updateScoreDisplay() {
+            document.getElementById('score-display').innerText = score;
+        }
+
+        function toggleHint() {
+            const hintContainer = document.getElementById('hint-container');
+            hintContainer.classList.toggle('hidden');
+        }
+
+        function nextQuestion() {
+            currentQuestionIndex++;
+            if (currentQuestionIndex < quizData.length) {
+                loadQuestion();
+            } else {
+                showResult();
+            }
+        }
+
+        function showResult() {
+            quizScreen.classList.add('hidden');
+            resultScreen.classList.remove('hidden');
+            
+            document.getElementById('student-name-display').innerText = `${studentName} 학생, 참 잘했어요!`;
+            document.getElementById('final-score').innerText = score;
+            
+            const feedbackElement = document.getElementById('feedback-message');
+            if (score === 100) {
+                feedbackElement.innerText = "완벽해요! 환경 박사님이시네요! 🌍";
+                feedbackElement.className = "text-xl font-bold text-green-600";
+            } else if (score >= 80) {
+                feedbackElement.innerText = "대단해요! 훌륭한 실력입니다. 👍";
+                feedbackElement.className = "text-xl font-bold text-blue-600";
+            } else if (score >= 60) {
+                feedbackElement.innerText = "잘했어요! 정답 노트를 보며 복습해볼까요? 😊";
+                feedbackElement.className = "text-xl font-bold text-orange-500";
+            } else {
+                feedbackElement.innerText = "괜찮아요! 정답 노트를 읽고 다시 도전해보세요! 🌱";
+                feedbackElement.className = "text-xl font-bold text-gray-600";
+            }
+
+            sendDataToGoogleSheet();
+        }
+
+        function sendDataToGoogleSheet() {
+            const statusDiv = document.getElementById('submit-status');
+            
+            if (scriptURL === 'YOUR_WEB_APP_URL_HERE' || scriptURL.trim() === '') {
+                statusDiv.innerHTML = '<i class="fas fa-exclamation-triangle text-orange-500 mr-2"></i> 선생님 전용 모드 (결과가 저장되지 않습니다)';
+                statusDiv.className = "mb-8 p-4 rounded-xl bg-orange-50 text-orange-800 font-bold flex items-center justify-center";
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('name', studentName);
+            formData.append('score', score);
+            
+            for (let i = 0; i < studentAnswers.length; i++) {
+                formData.append('q' + (i + 1), studentAnswers[i]);
+            }
+
+            fetch(scriptURL, {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => {
+                statusDiv.innerHTML = '<i class="fas fa-check-circle text-green-500 mr-2"></i> 결과가 선생님께 성공적으로 전송되었어요!';
+                statusDiv.className = "mb-8 p-4 rounded-xl bg-green-50 text-green-800 font-bold flex items-center justify-center border border-green-200";
+            })
+            .catch(error => {
+                console.error('Error!', error.message);
+                statusDiv.innerHTML = '<i class="fas fa-times-circle text-red-500 mr-2"></i> 결과는 저장되지 않았지만, 퀴즈는 잘 마무리했어요!';
+                statusDiv.className = "mb-8 p-4 rounded-xl bg-gray-50 text-gray-600 font-bold flex items-center justify-center border border-gray-200";
+            });
+        }
+
+        function showReview() {
+            resultScreen.classList.add('hidden');
+            reviewScreen.classList.remove('hidden');
+            
+            const reviewContainer = document.getElementById('review-container');
+            reviewContainer.innerHTML = '';
+            
+            quizData.forEach((q, index) => {
+                const userChoiceIndex = userChoices[index];
+                const isCorrect = userChoiceIndex === q.correctAnswer;
+                
+                const qDiv = document.createElement('div');
+                qDiv.className = `p-6 rounded-2xl border-2 ${isCorrect ? 'border-green-200 bg-green-50' : 'border-red-200 bg-red-50'}`;
+                
+                qDiv.innerHTML = `
+                    <h3 class="text-xl font-bold text-gray-800 mb-4">
+                        <span class="${isCorrect ? 'text-green-600' : 'text-red-500'} mr-2">
+                            ${isCorrect ? '<i class="fas fa-check-circle"></i>' : '<i class="fas fa-times-circle"></i>'} Q${index + 1}.
+                        </span>
+                        ${q.question}
+                    </h3>
+                    <div class="space-y-2 mb-4">
+                        <p class="font-bold text-gray-600">내 선택: 
+                            <span class="${isCorrect ? 'text-green-600' : 'text-red-500'}">${userChoiceIndex !== undefined ? q.options[userChoiceIndex] : '선택 안함'}</span>
+                        </p>
+                        ${!isCorrect ? `<p class="font-bold text-gray-600">정답: <span class="text-blue-600">${q.options[q.correctAnswer]}</span></p>` : ''}
+                    </div>
+                    <div class="bg-white p-3 rounded-xl border border-gray-100 text-sm font-medium text-gray-600 flex items-start">
+                        <i class="fas fa-lightbulb text-orange-400 mt-1 mr-2"></i>
+                        <span>${q.hint}</span>
+                    </div>
+                `;
+                reviewContainer.appendChild(qDiv);
+            });
+        }
+
+        function closeReview() {
+            reviewScreen.classList.add('hidden');
+            resultScreen.classList.remove('hidden');
+        }
+    </script>
+</body>
+</html>
